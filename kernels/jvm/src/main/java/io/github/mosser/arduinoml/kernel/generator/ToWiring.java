@@ -86,6 +86,11 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
+	public void visit(DisplayLCD displayLCD) {
+		// TODO: generate Wiring code to initialize the LCD display
+	}
+
+	@Override
 	public void visit(State state) {
 		if(context.get("pass") == PASS.ONE){
 			w(state.getName());
@@ -139,7 +144,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(Action action) {
+	public void visit(ActuatorAction action) {
 		if(context.get("pass") == PASS.ONE) {
 			return;
 		}
@@ -147,6 +152,11 @@ public class ToWiring extends Visitor<StringBuffer> {
 			w(String.format("\t\t\tdigitalWrite(%d,%s);\n",action.getActuator().getPin(),action.getValue()));
 			return;
 		}
+	}
+
+	@Override
+	public void visit(LCDAction action) {
+		// TODO: generate Wiring code to display a message on the LCD
 	}
 
 }
