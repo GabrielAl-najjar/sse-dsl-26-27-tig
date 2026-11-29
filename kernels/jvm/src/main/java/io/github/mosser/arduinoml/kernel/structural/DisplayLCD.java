@@ -8,14 +8,6 @@ public class DisplayLCD extends Brick {
     private int rows = 2; // Default number of rows for the LCD
     private LCDPins lcdPins = new LCDPins(); // Object to hold the pin configuration for the LCD
 
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
     public int getColumns() {
         return columns;
     }
