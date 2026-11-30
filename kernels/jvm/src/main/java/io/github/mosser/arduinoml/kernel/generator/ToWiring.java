@@ -26,6 +26,13 @@ public class ToWiring extends Visitor<StringBuffer> {
 		w("// Wiring code generated from an ArduinoML model\n");
 		w(String.format("// Application name: %s\n", app.getName())+"\n");
 
+		for(Brick brick: app.getBricks()){
+			if(brick instanceof DisplayLCD) {
+				w("#include <LiquidCrystal.h>\n\n");
+				break;
+			}
+		}
+
 		w("long debounce = 200;\n");
 		w("\nenum STATE {");
 		String sep ="";
@@ -86,6 +93,23 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
+	public void visit(DisplayLCD displayLCD) {
+		if(context.get("pass") == PASS.ONE) {
+			LCDPins pins = displayLCD.getLcdPins();
+			w(String.format("\nLiquidCrystal %s(%d, %d, %d, %d, %d, %d, %d);\n",
+					displayLCD.getName(),
+					pins.getRs(), pins.getRw(), pins.getEnable(),
+					pins.getD4(), pins.getD5(), pins.getD6(), pins.getD7()));
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("  %s.begin(%d, %d); // %s [DisplayLCD]\n",
+					displayLCD.getName(), displayLCD.getColumns(), displayLCD.getRows(), displayLCD.getName()));
+			return;
+		}
+	}
+
+	@Override
 	public void visit(State state) {
 		if(context.get("pass") == PASS.ONE){
 			w(state.getName());
@@ -132,19 +156,38 @@ public class ToWiring extends Visitor<StringBuffer> {
 		if(context.get("pass") == PASS.TWO) {
 			int delayInMS = transition.getDelay();
 			w(String.format("\t\t\tdelay(%d);\n", delayInMS));
-			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
-			w("\t\t\t}\n");
+			w("\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
 			return;
 		}
 	}
 
 	@Override
-	public void visit(Action action) {
+	public void visit(ActuatorAction action) {
 		if(context.get("pass") == PASS.ONE) {
 			return;
 		}
 		if(context.get("pass") == PASS.TWO) {
 			w(String.format("\t\t\tdigitalWrite(%d,%s);\n",action.getActuator().getPin(),action.getValue()));
+			return;
+		}
+	}
+
+	@Override
+	public void visit(LCDAction action) {
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			DisplayLCD lcd = action.getLcdScreen();
+			String lcdName = lcd.getName();
+			String rawMsg = action.getMessage() == null ? "" : action.getMessage();
+			int cols = lcd.getColumns();
+			String paddedMsg = (cols > 0 && rawMsg.length() < cols)
+					? String.format("%-" + cols + "s", rawMsg)
+					: rawMsg;
+			String escapedMsg = paddedMsg.replace("\\", "\\\\").replace("\"", "\\\"");
+			w(String.format("\t\t\t%s.setCursor(0, %d);\n", lcdName, action.getLine()));
+			w(String.format("\t\t\t%s.print(\"%s\");\n", lcdName, escapedMsg));
 			return;
 		}
 	}

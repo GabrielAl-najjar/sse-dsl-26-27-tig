@@ -19,7 +19,10 @@ public class Switch {
 
 		Actuator led = new Actuator();
 		led.setName("LED");
-		led.setPin(12);
+		led.setPin(8);
+
+		DisplayLCD lcd = new DisplayLCD();
+		lcd.setName("lcd");
 
 		// Declaring states
 		State on = new State();
@@ -29,17 +32,27 @@ public class Switch {
 		off.setName("off");
 
 		// Creating actions
-		Action switchTheLightOn = new Action();
+		ActuatorAction switchTheLightOn = new ActuatorAction();
 		switchTheLightOn.setActuator(led);
 		switchTheLightOn.setValue(SIGNAL.HIGH);
 
-		Action switchTheLightOff = new Action();
+		ActuatorAction switchTheLightOff = new ActuatorAction();
 		switchTheLightOff.setActuator(led);
 		switchTheLightOff.setValue(SIGNAL.LOW);
 
+		LCDAction displayOn = new LCDAction();
+		displayOn.setLcdScreen(lcd);
+		displayOn.setMessage("Light is ON");
+		displayOn.setLine(0);
+
+		LCDAction displayOff = new LCDAction();
+		displayOff.setLcdScreen(lcd);
+		displayOff.setMessage("Light is OFF");
+		displayOff.setLine(0);
+
 		// Binding actions to states
-		on.setActions(Arrays.asList(switchTheLightOn));
-		off.setActions(Arrays.asList(switchTheLightOff));
+		on.setActions(Arrays.asList(switchTheLightOn, displayOn));
+		off.setActions(Arrays.asList(switchTheLightOff, displayOff));
 
 		// Creating transitions
 		SignalTransition on2off = new SignalTransition();
@@ -59,7 +72,7 @@ public class Switch {
 		// Building the App
 		App theSwitch = new App();
 		theSwitch.setName("Switch!");
-		theSwitch.setBricks(Arrays.asList(button, led ));
+		theSwitch.setBricks(Arrays.asList(button, led, lcd));
 		theSwitch.setStates(Arrays.asList(on, off));
 		theSwitch.setInitial(off);
 
