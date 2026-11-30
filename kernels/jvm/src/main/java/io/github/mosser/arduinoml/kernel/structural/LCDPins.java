@@ -3,12 +3,15 @@ package io.github.mosser.arduinoml.kernel.structural;
 public class LCDPins {
 
     // All pins are set to default values, but can be changed by the user
-    private int rs = 12;
-    private int enable = 11;
-    private int d4 = 5;
-    private int d5 = 4;
-    private int d6 = 3;
-    private int d7 = 2;
+    // IMPORTANT : The default pin values are set to this because
+    // we were using a Electronic Brick Chassis with a LCD1602 Display on BUS 2
+    private int rs = 10;
+    private int rw = 11;
+    private int enable = 12;
+    private int d4 = 13;
+    private int d5 = 14;
+    private int d6 = 15;
+    private int d7 = 16;
 
     public int getRs() {
         return rs;
@@ -16,6 +19,14 @@ public class LCDPins {
 
     public void setRs(int rs) {
         this.rs = rs;
+    }
+
+    public int getRw() {
+        return rw;
+    }
+
+    public void setRw(int rw) {
+        this.rw = rw;
     }
 
     public int getEnable() {

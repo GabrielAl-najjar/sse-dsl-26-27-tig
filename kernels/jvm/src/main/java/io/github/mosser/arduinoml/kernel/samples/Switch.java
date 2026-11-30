@@ -19,7 +19,7 @@ public class Switch {
 
 		Actuator led = new Actuator();
 		led.setName("LED");
-		led.setPin(13);
+		led.setPin(8);
 
 		DisplayLCD lcd = new DisplayLCD();
 		lcd.setName("lcd");
