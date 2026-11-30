@@ -9,6 +9,8 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
+import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
+import io.github.mosser.arduinoml.kernel.structural.LCDPins;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -40,6 +42,43 @@ public class GroovuinoMLModel {
 		actuator.setPin(pinNumber);
 		this.bricks.add(actuator);
 		this.binding.setVariable(name, actuator);
+	}
+
+	
+	public DisplayLCD createDisplayLCD(String name) {
+		return createDisplayLCD(name, new LCDPins());
+	}
+
+	public DisplayLCD createDisplayLCD(String name, LCDPins pins) {
+		DisplayLCD lcd = new DisplayLCD();
+		lcd.setName(name);
+		lcd.setLcdPins(pins);
+		this.bricks.add(lcd);
+		this.binding.setVariable(name, lcd);
+		return lcd;
+	}
+
+	public void updateDisplayLCDPins(DisplayLCD lcd, Map<String, Integer> pinMap) {
+		LCDPins pins = lcd.getLcdPins();
+
+		if (pinMap.containsKey("rs")) pins.setRs(pinMap.get("rs"));
+		if (pinMap.containsKey("rw")) pins.setRw(pinMap.get("rw"));
+		if (pinMap.containsKey("enable")) pins.setEnable(pinMap.get("enable"));
+		if (pinMap.containsKey("d4")) pins.setD4(pinMap.get("d4"));
+		if (pinMap.containsKey("d5")) pins.setD5(pinMap.get("d5"));
+		if (pinMap.containsKey("d6")) pins.setD6(pinMap.get("d6"));
+		if (pinMap.containsKey("d7")) pins.setD7(pinMap.get("d7"));
+	}
+
+	public void updateDisplayLCDPins(DisplayLCD lcd, int rs, int rw, int enable, int d4, int d5, int d6, int d7) {
+		LCDPins pins = lcd.getLcdPins();
+		pins.setRs(rs);
+		pins.setRw(rw);
+		pins.setEnable(enable);
+		pins.setD4(d4);
+		pins.setD5(d5);
+		pins.setD6(d6);
+		pins.setD7(d7);
 	}
 	
 	public void createState(String name, List<Action> actions) {

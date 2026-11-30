@@ -2,9 +2,11 @@ package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.TimeUnit
 import io.github.mosser.arduinoml.kernel.behavioral.Action
-import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction;
+import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction
+import io.github.mosser.arduinoml.kernel.behavioral.LCDAction
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.structural.Actuator
+import io.github.mosser.arduinoml.kernel.structural.DisplayLCD
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
 
@@ -23,21 +25,58 @@ abstract class GroovuinoMLBasescript extends Script {
 	def actuator(String name) {
 		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createActuator(name, n) }]
 	}
+
+	// lcd "name" pins lcdPins (either default pins or custom pins)
+	def lcd(String name) {
+		def model = ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel()
+		def lcd = model.createDisplayLCD(name)
+
+		def builder = [:]
+		builder.pins = { Object... args -> 
+			if (args.length == 1 && args[0] instanceof Map) {
+				model.updateDisplayLCDPins(lcd, (Map<String, Integer>) args[0])
+			} else if (args.length == 7) {
+				model.updateDisplayLCDPins(lcd, args[0] as int, args[1] as int, args[2] as int, args[3] as int, args[4] as int, args[5] as int, args[6] as int)
+			} else {
+				throw new IllegalArgumentException(
+                    "Invalid pins for lcd '$name': expected Map, or 7 integers (rs, rw, enable, d4, d5, d6, d7)")
+			}
+		}
+		return builder
+	}
 	
-	// state "name" means actuator becomes signal [and actuator becomes signal]*n
+	// state "name" means (actuator becomes signal | lcd displays "msg" [onLine n | line n]) [and ...]*
 	def state(String name) {
 		List<Action> actions = new ArrayList<Action>()
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createState(name, actions)
 		// recursive closure to allow multiple and statements
 		def closure
-		closure = { actuator -> 
-			[becomes: { signal ->
-				ActuatorAction action = new ActuatorAction()
-				action.setActuator(actuator instanceof String ? (Actuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (Actuator)actuator)
-				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
-				actions.add(action)
-				[and: closure]
-			}]
+		closure = { target ->
+			def brick = target instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(target) : target
+			if (brick instanceof DisplayLCD) {
+				def addLcdAction = { String message ->
+					LCDAction action = new LCDAction()
+					action.setLcdScreen((DisplayLCD) brick)
+					action.setMessage(message)
+					actions.add(action)
+					[
+						onLine: { int line -> action.setLine(line); [and: closure] },
+						line: { int line -> action.setLine(line); [and: closure] },
+						and: closure
+					]
+				}
+				return [displays: addLcdAction, becomes: addLcdAction]
+			}
+			if (brick instanceof Actuator) {
+				return [becomes: { signal ->
+					ActuatorAction action = new ActuatorAction()
+					action.setActuator((Actuator) brick)
+					action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
+					actions.add(action)
+					[and: closure]
+				}]
+			}
+			throw new IllegalArgumentException("Unknown actuator or LCD in state '$name': $target")
 		}
 		[means: closure]
 	}
