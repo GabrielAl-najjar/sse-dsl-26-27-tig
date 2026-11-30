@@ -212,12 +212,22 @@ public class ToWiring extends Visitor<StringBuffer> {
 		if (context.get("pass") == PASS.TWO) {
 			DisplayLCD lcd = action.getLcdScreen();
 			String lcdName = lcd.getName();
+			int cols = lcd.getColumns();
 
 			context.put("lcdName", lcdName);
 
+			// Clear the current line
 			w(String.format("\t\t\t%s.setCursor(0, %d);\n",
 					lcdName, action.getLine()));
 
+			w(String.format("\t\t\t%s.print(\"%s\");\n",
+					lcdName, " ".repeat(cols)));
+
+			// Reset the cursor
+			w(String.format("\t\t\t%s.setCursor(0, %d);\n",
+					lcdName, action.getLine()));
+
+			// Print the new message
 			action.getMessage().accept(this);
 
 			context.remove("lcdName");
