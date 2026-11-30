@@ -96,9 +96,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 	public void visit(DisplayLCD displayLCD) {
 		if(context.get("pass") == PASS.ONE) {
 			LCDPins pins = displayLCD.getLcdPins();
-			w(String.format("\nLiquidCrystal %s(%d, %d, %d, %d, %d, %d);\n",
+			w(String.format("\nLiquidCrystal %s(%d, %d, %d, %d, %d, %d, %d);\n",
 					displayLCD.getName(),
-					pins.getRs(), pins.getEnable(),
+					pins.getRs(), pins.getRw(), pins.getEnable(),
 					pins.getD4(), pins.getD5(), pins.getD6(), pins.getD7()));
 			return;
 		}
