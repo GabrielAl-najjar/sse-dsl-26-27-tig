@@ -40,14 +40,19 @@ public class Switch {
 		switchTheLightOff.setActuator(led);
 		switchTheLightOff.setValue(SIGNAL.LOW);
 
+		Message messageON = new ConstMessage();
+		Message messageOFF = new ConstMessage();
+		messageON.setMessage("Light is ON");
+		messageOFF.setMessage("Light is OFF");
+
 		LCDAction displayOn = new LCDAction();
 		displayOn.setLcdScreen(lcd);
-		displayOn.setMessage("Light is ON");
+		displayOn.setMessage(messageON);
 		displayOn.setLine(0);
 
 		LCDAction displayOff = new LCDAction();
 		displayOff.setLcdScreen(lcd);
-		displayOff.setMessage("Light is OFF");
+		displayOff.setMessage(messageOFF);
 		displayOff.setLine(0);
 
 		// Binding actions to states

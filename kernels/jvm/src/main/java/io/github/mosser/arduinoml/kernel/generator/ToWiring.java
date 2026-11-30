@@ -110,6 +110,37 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
+	public void visit(ConstMessage message) {
+		if (context.get("pass") == PASS.ONE) {
+			return;
+		}
+
+		if (context.get("pass") == PASS.TWO) {
+			String lcdName = (String) context.get("lcdName");
+			String escapedMsg = message.getMessage()
+					.replace("\\", "\\\\")
+					.replace("\"", "\\\"");
+
+			w(String.format("\t\t\t%s.print(\"%s\");\n",
+					lcdName, escapedMsg));
+		}
+	}
+
+	@Override
+	public void visit(SinglePinBrickMessage message) {
+		if (context.get("pass") == PASS.ONE) {
+			return;
+		}
+
+		if (context.get("pass") == PASS.TWO) {
+			String lcdName = (String) context.get("lcdName");
+
+			w(String.format("\t\t\t%s.print(digitalRead(%d));\n",
+					lcdName, message.getPin()));
+		}
+	}
+
+	@Override
 	public void visit(State state) {
 		if(context.get("pass") == PASS.ONE){
 			w(state.getName());
@@ -174,21 +205,32 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 	@Override
 	public void visit(LCDAction action) {
-		if(context.get("pass") == PASS.ONE) {
+		if (context.get("pass") == PASS.ONE) {
 			return;
 		}
-		if(context.get("pass") == PASS.TWO) {
+
+		if (context.get("pass") == PASS.TWO) {
 			DisplayLCD lcd = action.getLcdScreen();
 			String lcdName = lcd.getName();
-			String rawMsg = action.getMessage() == null ? "" : action.getMessage();
 			int cols = lcd.getColumns();
-			String paddedMsg = (cols > 0 && rawMsg.length() < cols)
-					? String.format("%-" + cols + "s", rawMsg)
-					: rawMsg;
-			String escapedMsg = paddedMsg.replace("\\", "\\\\").replace("\"", "\\\"");
-			w(String.format("\t\t\t%s.setCursor(0, %d);\n", lcdName, action.getLine()));
-			w(String.format("\t\t\t%s.print(\"%s\");\n", lcdName, escapedMsg));
-			return;
+
+			context.put("lcdName", lcdName);
+
+			// Clear the current line
+			w(String.format("\t\t\t%s.setCursor(0, %d);\n",
+					lcdName, action.getLine()));
+
+			w(String.format("\t\t\t%s.print(\"%s\");\n",
+					lcdName, " ".repeat(cols)));
+
+			// Reset the cursor
+			w(String.format("\t\t\t%s.setCursor(0, %d);\n",
+					lcdName, action.getLine()));
+
+			// Print the new message
+			action.getMessage().accept(this);
+
+			context.remove("lcdName");
 		}
 	}
 

@@ -21,6 +21,9 @@ public abstract class Visitor<T> {
 	public abstract void visit(Sensor sensor);
 	public abstract void visit(DisplayLCD displayLCD);
 
+	public abstract void visit(ConstMessage message);
+	public abstract void visit(SinglePinBrickMessage message);
+
 
 	/***********************
 	 ** Helper mechanisms **
