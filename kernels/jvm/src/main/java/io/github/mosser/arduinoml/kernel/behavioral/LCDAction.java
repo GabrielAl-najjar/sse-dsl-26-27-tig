@@ -6,7 +6,7 @@ import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
 public class LCDAction extends Action {
     
     private DisplayLCD lcdScreen;
-    private String message;
+    private Message message;
     private int line = 0;
 
     public DisplayLCD getLcdScreen() {
@@ -17,11 +17,11 @@ public class LCDAction extends Action {
         this.lcdScreen = lcdScreen;
     }
 
-    public String getMessage() {
+    public Message getMessage() {
         return message;
     }
 
-    public void setMessage(String message) {
+    public void setMessage(Message message) {
         this.message = message;
     }
 
