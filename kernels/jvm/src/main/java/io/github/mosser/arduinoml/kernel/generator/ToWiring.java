@@ -2,7 +2,14 @@ package io.github.mosser.arduinoml.kernel.generator;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.TimeTransition;
 import io.github.mosser.arduinoml.kernel.structural.*;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Quick and dirty visitor to support the generation of Wiring code
@@ -109,6 +116,8 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 	}
 
+
+
 	@Override
 	public void visit(State state) {
 		if(context.get("pass") == PASS.ONE){
@@ -130,23 +139,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 	}
 
-	@Override
-	public void visit(SignalTransition transition) {
-		if(context.get("pass") == PASS.ONE) {
-			return;
-		}
-		if(context.get("pass") == PASS.TWO) {
-			String sensorName = transition.getSensor().getName();
-			w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
-					sensorName, sensorName));
-			w(String.format("\t\t\tif( digitalRead(%d) == %s && %sBounceGuard) {\n",
-					transition.getSensor().getPin(), transition.getValue(), sensorName));
-			w(String.format("\t\t\t\t%sLastDebounceTime = millis();\n", sensorName));
-			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
-			w("\t\t\t}\n");
-			return;
-		}
-	}
+
 
 	@Override
 	public void visit(TimeTransition transition) {
@@ -191,5 +184,59 @@ public class ToWiring extends Visitor<StringBuffer> {
 			return;
 		}
 	}
+	//transition
+	@Override
+	public void visit(SignalTransition transition) {
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		Set<Sensor> sensors = new LinkedHashSet<>();
+		transition.getCondition().collectSensors(sensors);
 
+		if(context.get("pass") == PASS.TWO) {
+			String sensorName;
+
+			for (Sensor sensor: sensors){
+				sensorName = sensor.getName();
+				w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
+						sensorName, sensorName));
+			}
+
+			w(String.format("\t\t\tif("));
+			transition.getCondition().accept(this);
+
+			for (Sensor sensor: sensors){
+				sensorName = sensor.getName();
+				w(String.format(" && %sBounceGuard ",
+						sensorName));
+
+			}
+			w(String.format(" ){\n"));
+
+
+			for (Sensor sensor: sensors){
+				sensorName = sensor.getName();
+				w(String.format("\t\t\t\t%sLastDebounceTime = millis();\n",
+						sensorName));
+
+			}
+			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
+			w("\t\t\t}\n");
+		}
+	}
+	//conditions
+
+	@Override
+	public void visit(SignalCondition signalCondition) {
+
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			String sensorName = signalCondition.getSensor().getName();
+			w(String.format("(digitalRead(%d) == %s)",
+					signalCondition.getSensor().getPin(), signalCondition.getValue()));
+		}
+
+	}
 }

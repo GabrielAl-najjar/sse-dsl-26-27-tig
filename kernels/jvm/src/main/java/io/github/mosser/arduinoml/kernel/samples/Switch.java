@@ -2,6 +2,9 @@ package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.*;
@@ -57,13 +60,20 @@ public class Switch {
 		// Creating transitions
 		SignalTransition on2off = new SignalTransition();
 		on2off.setNext(off);
-		on2off.setSensor(button);
-		on2off.setValue(SIGNAL.HIGH);
+
+		//condition
+        SignalCondition c1 = new SignalCondition();
+		c1.setSensor(button);
+		c1.setValue(SIGNAL.HIGH);
+		on2off.setCondition(c1);
 
 		SignalTransition off2on = new SignalTransition();
 		off2on.setNext(on);
-		off2on.setSensor(button);
-		off2on.setValue(SIGNAL.HIGH);
+		//condition
+		SignalCondition c2= new SignalCondition();
+		c2.setSensor(button);
+		c2.setValue(SIGNAL.HIGH);
+		off2on.setCondition(c2);
 
 		// Binding transitions to states
 		on.setTransition(on2off);

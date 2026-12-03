@@ -1,6 +1,9 @@
 package io.github.mosser.arduinoml.kernel.generator;
 
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.TimeTransition;
 import io.github.mosser.arduinoml.kernel.structural.*;
 import io.github.mosser.arduinoml.kernel.App;
 
@@ -21,6 +24,9 @@ public abstract class Visitor<T> {
 	public abstract void visit(Sensor sensor);
 	public abstract void visit(DisplayLCD displayLCD);
 
+	//conditions
+	public abstract void visit(SignalCondition signalCondition);
+
 
 	/***********************
 	 ** Helper mechanisms **
@@ -33,6 +39,7 @@ public abstract class Visitor<T> {
 	public T getResult() {
 		return result;
 	}
+
 
 }
 
