@@ -239,4 +239,21 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 
 	}
+
+	@Override
+	public void visit(NotCondition notCondition) {
+
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("!("));
+			notCondition.getOperand().accept(this);
+			w(String.format(")"));
+		}
+
+
+	}
+
+
 }

@@ -3,6 +3,7 @@ package io.github.mosser.arduinoml.kernel.samples;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
@@ -61,11 +62,16 @@ public class Switch {
 		SignalTransition on2off = new SignalTransition();
 		on2off.setNext(off);
 
-		//condition
-        SignalCondition c1 = new SignalCondition();
+		SignalCondition c1 = new SignalCondition();
 		c1.setSensor(button);
 		c1.setValue(SIGNAL.HIGH);
-		on2off.setCondition(c1);
+
+		//not conditiontest
+		NotCondition notc1 = new NotCondition();
+		notc1.setOperand(c1);
+
+
+		on2off.setCondition(notc1);
 
 		SignalTransition off2on = new SignalTransition();
 		off2on.setNext(on);
