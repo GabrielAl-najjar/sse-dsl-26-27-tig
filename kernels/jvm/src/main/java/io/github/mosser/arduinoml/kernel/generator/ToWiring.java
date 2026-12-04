@@ -3,6 +3,7 @@ package io.github.mosser.arduinoml.kernel.generator;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.OrCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
@@ -310,6 +311,21 @@ public class ToWiring extends Visitor<StringBuffer> {
 			andCondition.getRightOperand().accept(this);
 			w(String.format(")"));
 		}
+	}
+
+	@Override
+	public void visit(OrCondition orCondition) {
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("("));
+			orCondition.getLeftOperand().accept(this);
+			w(String.format(" || "));
+			orCondition.getRightOperand().accept(this);
+			w(String.format(")"));
+		}
+
 	}
 
 

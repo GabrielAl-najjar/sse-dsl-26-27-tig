@@ -2,6 +2,7 @@ package io.github.mosser.arduinoml.kernel.generator;
 
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.OrCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
@@ -31,6 +32,8 @@ public abstract class Visitor<T> {
 	public abstract void visit(NotCondition notCondition);
 	//binary cond
 	public abstract void visit(AndCondition andCondition);
+	public abstract void visit(OrCondition orCondition);
+
 
 	public abstract void visit(ConstMessage message);
 	public abstract void visit(SinglePinBrickMessage message);

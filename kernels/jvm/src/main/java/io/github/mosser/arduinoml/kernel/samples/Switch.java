@@ -3,6 +3,7 @@ package io.github.mosser.arduinoml.kernel.samples;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.OrCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
@@ -91,17 +92,11 @@ public class Switch {
 		c2.setSensor(button2);
 		c2.setValue(SIGNAL.HIGH);
 
-		NotCondition notc2= new NotCondition();
-		notc2.setOperand(c2);
+		OrCondition orplusmaison = new OrCondition();
+		orplusmaison.setLeftOperand(c1);
+		orplusmaison.setRightOperand(c2);
 
-		AndCondition and = new AndCondition();
-		and.setLeftOperand(notc1);
-		and.setRightOperand(notc2);
-
-		NotCondition or_maison = new NotCondition();
-		or_maison.setOperand(and);
-
-		off2on.setCondition(or_maison);
+		off2on.setCondition(orplusmaison);
 
 
 		// Binding transitions to states
