@@ -29,6 +29,9 @@ public abstract class Visitor<T> {
 	public abstract void visit(SignalCondition signalCondition);
 	public abstract void visit(NotCondition notCondition);
 
+	public abstract void visit(ConstMessage message);
+	public abstract void visit(SinglePinBrickMessage message);
+
 
 	/***********************
 	 ** Helper mechanisms **
@@ -41,7 +44,6 @@ public abstract class Visitor<T> {
 	public T getResult() {
 		return result;
 	}
-
 
 }
 
