@@ -2,6 +2,7 @@ package io.github.mosser.arduinoml.kernel.generator;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
@@ -249,7 +250,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 			for (Sensor sensor: sensors){
 				sensorName = sensor.getName();
-				w(String.format(" && %sBounceGuard ",
+				w(String.format(" && %sBounceGuard",
 						sensorName));
 
 			}
@@ -295,6 +296,20 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 
 
+	}
+
+	@Override
+	public void visit(AndCondition andCondition) {
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("("));
+			andCondition.getLeftOperand().accept(this);
+			w(String.format(" && "));
+			andCondition.getRightOperand().accept(this);
+			w(String.format(")"));
+		}
 	}
 
 

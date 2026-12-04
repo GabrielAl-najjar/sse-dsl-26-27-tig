@@ -2,6 +2,7 @@ package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
@@ -20,6 +21,10 @@ public class Switch {
 		Sensor button = new Sensor();
 		button.setName("button");
 		button.setPin(9);
+
+		Sensor button2 = new Sensor();
+		button2.setName("analogue");
+		button2.setPin(3);
 
 		Actuator led = new Actuator();
 		led.setName("LED");
@@ -80,11 +85,24 @@ public class Switch {
 
 		SignalTransition off2on = new SignalTransition();
 		off2on.setNext(on);
+
 		//condition
 		SignalCondition c2= new SignalCondition();
-		c2.setSensor(button);
+		c2.setSensor(button2);
 		c2.setValue(SIGNAL.HIGH);
-		off2on.setCondition(c2);
+
+		NotCondition notc2= new NotCondition();
+		notc2.setOperand(c2);
+
+		AndCondition and = new AndCondition();
+		and.setLeftOperand(notc1);
+		and.setRightOperand(notc2);
+
+		NotCondition or_maison = new NotCondition();
+		or_maison.setOperand(and);
+
+		off2on.setCondition(or_maison);
+
 
 		// Binding transitions to states
 		on.setTransition(on2off);
@@ -93,7 +111,7 @@ public class Switch {
 		// Building the App
 		App theSwitch = new App();
 		theSwitch.setName("Switch!");
-		theSwitch.setBricks(Arrays.asList(button, led, lcd));
+		theSwitch.setBricks(Arrays.asList(button, button2 ,led, lcd));
 		theSwitch.setStates(Arrays.asList(on, off));
 		theSwitch.setInitial(off);
 
