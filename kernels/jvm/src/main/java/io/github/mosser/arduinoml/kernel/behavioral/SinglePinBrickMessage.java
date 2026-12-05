@@ -21,6 +21,10 @@ public class SinglePinBrickMessage extends Message{
     public int getPin(){
         return this.brick.getPin();
     }
+    @Override
+    public int getMaxLength() {
+        return (message == null ? 0 : message.length()) + 1;
+    }
     @Override 
     public void accept(Visitor visitor){
         visitor.visit(this);

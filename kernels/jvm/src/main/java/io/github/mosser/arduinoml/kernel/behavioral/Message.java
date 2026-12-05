@@ -6,6 +6,7 @@ import io.github.mosser.arduinoml.kernel.generator.Visitable;
 public abstract class Message implements Visitable{
     public abstract String getMessage();
     public abstract void setMessage(String message);
+    public abstract int getMaxLength();
     @Override
 	public abstract void accept(Visitor visitor);
 }

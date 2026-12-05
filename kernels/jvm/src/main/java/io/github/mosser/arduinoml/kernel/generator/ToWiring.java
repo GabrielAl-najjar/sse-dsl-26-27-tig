@@ -146,8 +146,29 @@ public class ToWiring extends Visitor<StringBuffer> {
 		if (context.get("pass") == PASS.TWO) {
 			String lcdName = (String) context.get("lcdName");
 
+			if (message.getMessage() != null && !message.getMessage().isEmpty()) {
+				String escapedMsg = message.getMessage()
+						.replace("\\", "\\\\")
+						.replace("\"", "\\\"");
+				w(String.format("\t\t\t%s.print(\"%s\");\n",
+						lcdName, escapedMsg));
+			}
+
 			w(String.format("\t\t\t%s.print(digitalRead(%d));\n",
 					lcdName, message.getPin()));
+		}
+	}
+
+	@Override
+	public void visit(CompositeMessage message) {
+		if (context.get("pass") == PASS.ONE) {
+			return;
+		}
+
+		if (context.get("pass") == PASS.TWO) {
+			for (Message part : message.getParts()) {
+				part.accept(this);
+			}
 		}
 	}
 
@@ -188,18 +209,18 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(ActuatorAction action) {
+	public void visit(SignalAction action) {
 		if(context.get("pass") == PASS.ONE) {
 			return;
 		}
 		if(context.get("pass") == PASS.TWO) {
-			w(String.format("\t\t\tdigitalWrite(%d,%s);\n",action.getActuator().getPin(),action.getValue()));
+			w(String.format("\t\t\tdigitalWrite(%d,%s);\n",action.getSinglePinBrick().getPin(),action.getValue()));
 			return;
 		}
 	}
 
 	@Override
-	public void visit(LCDAction action) {
+	public void visit(StringAction action) {
 		if (context.get("pass") == PASS.ONE) {
 			return;
 		}

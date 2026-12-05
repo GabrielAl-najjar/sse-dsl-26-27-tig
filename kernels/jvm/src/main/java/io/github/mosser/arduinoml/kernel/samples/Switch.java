@@ -42,12 +42,12 @@ public class Switch {
 		off.setName("off");
 
 		// Creating actions
-		ActuatorAction switchTheLightOn = new ActuatorAction();
-		switchTheLightOn.setActuator(led);
+		SignalAction switchTheLightOn = new SignalAction();
+		switchTheLightOn.setSinglePinBrick(led);
 		switchTheLightOn.setValue(SIGNAL.HIGH);
 
-		ActuatorAction switchTheLightOff = new ActuatorAction();
-		switchTheLightOff.setActuator(led);
+		SignalAction switchTheLightOff = new SignalAction();
+		switchTheLightOff.setSinglePinBrick(led);
 		switchTheLightOff.setValue(SIGNAL.LOW);
 
 		Message messageON = new ConstMessage();
@@ -55,12 +55,12 @@ public class Switch {
 		messageON.setMessage("Light is ON");
 		messageOFF.setMessage("Light is OFF");
 
-		LCDAction displayOn = new LCDAction();
+		StringAction displayOn = new StringAction();
 		displayOn.setLcdScreen(lcd);
 		displayOn.setMessage(messageON);
 		displayOn.setLine(0);
 
-		LCDAction displayOff = new LCDAction();
+		StringAction displayOff = new StringAction();
 		displayOff.setLcdScreen(lcd);
 		displayOff.setMessage(messageOFF);
 		displayOff.setLine(0);

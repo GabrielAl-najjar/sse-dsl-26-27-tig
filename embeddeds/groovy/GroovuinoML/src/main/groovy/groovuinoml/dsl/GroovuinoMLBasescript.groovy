@@ -1,8 +1,12 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
-import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction
-import io.github.mosser.arduinoml.kernel.behavioral.LCDAction
+import io.github.mosser.arduinoml.kernel.behavioral.CompositeMessage
+import io.github.mosser.arduinoml.kernel.behavioral.ConstMessage
+import io.github.mosser.arduinoml.kernel.behavioral.Message
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction
+import io.github.mosser.arduinoml.kernel.behavioral.SinglePinBrickMessage
+import io.github.mosser.arduinoml.kernel.behavioral.StringAction
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition
 import io.github.mosser.arduinoml.kernel.behavioral.transition.TimeUnit
@@ -10,6 +14,7 @@ import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.DisplayLCD
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
+import io.github.mosser.arduinoml.kernel.structural.SinglePinBrick
 import main.groovy.groovuinoml.dsl.GroovuinoMLBinding
 
 abstract class GroovuinoMLBasescript extends Script {
@@ -56,10 +61,36 @@ abstract class GroovuinoMLBasescript extends Script {
 		closure = { target ->
 			def brick = target instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(target) : target
 			if (brick instanceof DisplayLCD) {
-				def addLcdAction = { String message ->
-					LCDAction action = new LCDAction()
+				def toMessage
+				toMessage = { part ->
+					if (part instanceof SinglePinBrick) {
+						SinglePinBrickMessage brickMessage = new SinglePinBrickMessage()
+						brickMessage.setSinglePinBrick((SinglePinBrick) part)
+						return brickMessage
+					}
+					if (part instanceof String) {
+						ConstMessage constMessage = new ConstMessage()
+						constMessage.setMessage((String) part)
+						return constMessage
+					}
+					if (part instanceof Message) {
+						return (Message) part
+					}
+					throw new IllegalArgumentException("Invalid message part for LCD '${brick.name}' in state '$name': $part")
+				}
+				def addStringAction = { Object... args ->
+					StringAction action = new StringAction()
 					action.setLcdScreen((DisplayLCD) brick)
-					action.setMessage(message)
+					List<?> parts = (args.length == 1 && args[0] instanceof List) ? (List<?>) args[0] : Arrays.asList(args)
+					if (parts.isEmpty()) {
+						throw new IllegalArgumentException("Empty message for LCD '${brick.name}' in state '$name'")
+					} else if (parts.size() == 1) {
+						action.setMessage(toMessage(parts[0]))
+					} else {
+						CompositeMessage composite = new CompositeMessage()
+						parts.each { composite.addPart(toMessage(it)) }
+						action.setMessage(composite)
+					}
 					actions.add(action)
 					[
 						onLine: { int line -> action.setLine(line); [and: closure] },
@@ -67,13 +98,13 @@ abstract class GroovuinoMLBasescript extends Script {
 						and: closure
 					]
 				}
-				return [displays: addLcdAction, becomes: addLcdAction]
+				return [displays: addStringAction, becomes: addStringAction]
 			}
-			if (brick instanceof Actuator) {
+			if (brick instanceof SinglePinBrick) {
 				return [becomes: { signal ->
-					ActuatorAction action = new ActuatorAction()
-					action.setActuator((Actuator) brick)
-					action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
+					SignalAction action = new SignalAction()
+					action.setSinglePinBrick((SinglePinBrick) brick)
+					action.setValue(signal instanceof String ? resolveSignal(signal) : (SIGNAL) signal)
 					actions.add(action)
 					[and: closure]
 				}]
