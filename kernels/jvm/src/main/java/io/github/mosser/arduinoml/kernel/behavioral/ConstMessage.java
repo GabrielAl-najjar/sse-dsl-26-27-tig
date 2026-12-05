@@ -12,6 +12,11 @@ public class ConstMessage extends Message{
     }
 
     @Override
+    public int getMaxLength() {
+        return message == null ? 0 : message.length();
+    }
+
+    @Override
 	public void accept(Visitor visitor){
         visitor.visit(this);
     }

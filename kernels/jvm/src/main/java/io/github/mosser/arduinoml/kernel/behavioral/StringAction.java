@@ -3,7 +3,7 @@ package io.github.mosser.arduinoml.kernel.behavioral;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
 
-public class LCDAction extends Action {
+public class StringAction extends Action {
     
     private DisplayLCD lcdScreen;
     private Message message;

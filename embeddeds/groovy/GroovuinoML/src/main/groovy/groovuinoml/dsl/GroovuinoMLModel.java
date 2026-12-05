@@ -20,6 +20,7 @@ import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
 import io.github.mosser.arduinoml.kernel.structural.LCDPins;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.SinglePinBrick;
 
 public class GroovuinoMLModel {
 	private List<Brick> bricks;
@@ -150,6 +151,7 @@ public class GroovuinoMLModel {
 	
 	@SuppressWarnings("rawtypes")
 	public Object generateCode(String appName) {
+		validateModel();
 		App app = new App();
 		app.setName(appName);
 		app.setBricks(this.bricks);
@@ -159,5 +161,53 @@ public class GroovuinoMLModel {
 		app.accept(codeGenerator);
 		
 		return codeGenerator.getResult();
+	}
+
+	private void validateModel() {
+		Map<Integer, String> usedPins = new HashMap<>();
+		for (Brick brick : this.bricks) {
+			if (brick instanceof SinglePinBrick) {
+				registerPin(usedPins, ((SinglePinBrick) brick).getPin(), brick.getName());
+			} else if (brick instanceof DisplayLCD) {
+				LCDPins pins = ((DisplayLCD) brick).getLcdPins();
+				String lcdName = brick.getName();
+				registerPin(usedPins, pins.getRs(), lcdName + " (rs)");
+				registerPin(usedPins, pins.getRw(), lcdName + " (rw)");
+				registerPin(usedPins, pins.getEnable(), lcdName + " (enable)");
+				registerPin(usedPins, pins.getD4(), lcdName + " (d4)");
+				registerPin(usedPins, pins.getD5(), lcdName + " (d5)");
+				registerPin(usedPins, pins.getD6(), lcdName + " (d6)");
+				registerPin(usedPins, pins.getD7(), lcdName + " (d7)");
+			}
+		}
+
+		for (State state : this.states) {
+			for (Action action : state.getActions()) {
+				if (action instanceof StringAction) {
+					StringAction strAction = (StringAction) action;
+					DisplayLCD lcd = strAction.getLcdScreen();
+					int line = strAction.getLine();
+					if (line < 0 || line >= lcd.getRows()) {
+						throw new IllegalArgumentException(
+								String.format("Line %d is out of bounds for LCD '%s' with %d rows in state '%s'",
+										line, lcd.getName(), lcd.getRows(), state.getName()));
+					}
+					int maxLen = strAction.getMessage().getMaxLength();
+					if (maxLen > lcd.getColumns()) {
+						throw new IllegalArgumentException(
+								String.format("Message length (%d) exceeds LCD '%s' width of %d columns in state '%s'",
+										maxLen, lcd.getName(), lcd.getColumns(), state.getName()));
+					}
+				}
+			}
+		}
+	}
+
+	private void registerPin(Map<Integer, String> usedPins, int pin, String owner) {
+		String existing = usedPins.putIfAbsent(pin, owner);
+		if (existing != null) {
+			throw new IllegalArgumentException(
+					String.format("Pin %d conflict between '%s' and '%s'", pin, existing, owner));
+		}
 	}
 }

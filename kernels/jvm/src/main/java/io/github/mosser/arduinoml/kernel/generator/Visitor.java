@@ -20,8 +20,8 @@ public abstract class Visitor<T> {
 	public abstract void visit(State state);
 	public abstract void visit(SignalTransition transition);
 	public abstract void visit(TimeTransition transition);
-	public abstract void visit(ActuatorAction action);
-	public abstract void visit(LCDAction action);
+	public abstract void visit(SignalAction action);
+	public abstract void visit(StringAction action);
 
 	public abstract void visit(Actuator actuator);
 	public abstract void visit(Sensor sensor);
@@ -37,6 +37,7 @@ public abstract class Visitor<T> {
 
 	public abstract void visit(ConstMessage message);
 	public abstract void visit(SinglePinBrickMessage message);
+	public abstract void visit(CompositeMessage message);
 
 
 	/***********************

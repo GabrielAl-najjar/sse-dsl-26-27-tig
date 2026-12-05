@@ -1,20 +1,20 @@
 package io.github.mosser.arduinoml.kernel.behavioral;
 
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
+import io.github.mosser.arduinoml.kernel.structural.SinglePinBrick;
 
-public class ActuatorAction extends Action {
+public class SignalAction extends Action {
 
-	private Actuator actuator;
+	private SinglePinBrick singlePinBrick;
 	private SIGNAL value;
 
-	public Actuator getActuator() {
-		return actuator;
+	public SinglePinBrick getSinglePinBrick() {
+		return singlePinBrick;
 	}
 
-	public void setActuator(Actuator actuator) {
-		this.actuator = actuator;
+	public void setSinglePinBrick(SinglePinBrick singlePinBrick) {
+		this.singlePinBrick = singlePinBrick;
 	}
 
 	public SIGNAL getValue() {
