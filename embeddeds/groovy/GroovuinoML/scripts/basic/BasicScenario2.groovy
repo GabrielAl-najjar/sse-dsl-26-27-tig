@@ -1,4 +1,5 @@
-// 1. Very simple alarm: Pushing a button activates a LED and a buzzer. Releasing the button switches the actuators off.
+//2. Dual-check alarm: It will trigger a buzzer if and only if two buttons are pushed at the very same
+//time. Releasing at least one of the button stop the sound.
 
 sensor "b1" onPin 9
 sensor "b2" onPin 8
