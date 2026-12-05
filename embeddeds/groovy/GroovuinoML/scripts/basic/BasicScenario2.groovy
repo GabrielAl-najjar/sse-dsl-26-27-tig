@@ -2,11 +2,10 @@
 
 sensor "b1" onPin 9
 sensor "b2" onPin 8
-actuator "led" pin 12
 actuator "buzzer" pin 11
 
-state "on" means "led" becomes "high"
-state "off" means led becomes low
+state "on" means buzzer becomes high
+state "off" means buzzer becomes low
 
 initial "off"
 
