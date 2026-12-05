@@ -4,13 +4,19 @@ import io.github.mosser.arduinoml.externals.antlr.grammar.*;
 
 
 import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction;
+import io.github.mosser.arduinoml.kernel.behavioral.ConstMessage;
+import io.github.mosser.arduinoml.kernel.behavioral.LCDAction;
+import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
+import io.github.mosser.arduinoml.kernel.structural.LCDPins;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.SinglePinBrickMessage;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import org.antlr.v4.runtime.Token;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -37,6 +43,8 @@ public class ModelBuilder extends ArduinomlBaseListener {
     private Map<String, Actuator> actuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
     private Map<String, Binding>  bindings  = new HashMap<>();
+    private final Map<String, DisplayLCD> displays = new HashMap<>();
+    private LCDAction currentLCDAction = null;
 
     private class Binding { // used to support state resolution for transitions
         String to; // name of the next state, as its instance might not have been compiled yet
@@ -92,6 +100,32 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
     @Override
+    public void enterLcd(ArduinomlParser.LcdContext ctx) {
+        DisplayLCD lcd = new DisplayLCD();
+        lcd.setName(ctx.name.getText());
+
+        LCDPins pins = new LCDPins();
+        pins.setRs(Integer.parseInt(ctx.rs.getText()));
+        pins.setEnable(Integer.parseInt(ctx.enable.getText()));
+        pins.setD4(Integer.parseInt(ctx.d4.getText()));
+        pins.setD5(Integer.parseInt(ctx.d5.getText()));
+        pins.setD6(Integer.parseInt(ctx.d6.getText()));
+        pins.setD7(Integer.parseInt(ctx.d7.getText()));
+
+        lcd.setLcdPins(pins);
+        lcd.setColumns(16);
+        lcd.setRows(2);
+
+        theApp.getBricks().add(lcd);
+        displays.put(lcd.getName(), lcd);
+    }
+
+    @Override
+    public void exitLcdAction(ArduinomlParser.LcdActionContext ctx) {
+        currentLCDAction = null;
+    }
+
+    @Override
     public void enterState(ArduinomlParser.StateContext ctx) {
         State local = new State();
         local.setName(ctx.name.getText());
@@ -106,11 +140,42 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
     @Override
-    public void enterAction(ArduinomlParser.ActionContext ctx) {
-        Action action = new Action();
+    public void enterActuatorAction(ArduinomlParser.ActuatorActionContext ctx) {
+        ActuatorAction action = new ActuatorAction();
+
         action.setActuator(actuators.get(ctx.receiver.getText()));
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
+
         currentState.getActions().add(action);
+    }
+
+    @Override
+    public void enterLcdAction(ArduinomlParser.LcdActionContext ctx) {
+        currentLCDAction = new LCDAction();
+        currentLCDAction.setLcdScreen(displays.get(ctx.receiver.getText()));
+        currentLCDAction.setLine(0);
+
+        currentState.getActions().add(currentLCDAction);
+        
+    }
+
+    @Override
+    public void enterConstantMessage(ArduinomlParser.ConstantMessageContext ctx) {
+        ConstMessage message = new ConstMessage();
+
+        String value = ctx.value.getText();
+        message.setMessage(value.substring(1, value.length() - 1));
+
+        currentLCDAction.setMessage(message);
+    }
+
+    @Override
+    public void enterActuatorMessage(ArduinomlParser.ActuatorMessageContext ctx) {
+        SinglePinBrickMessage message = new SinglePinBrickMessage();
+
+        message.setSinglePinBrick(actuators.get(ctx.actuatorRef.getText()));
+
+        currentLCDAction.setMessage(message);
     }
 
     @Override
@@ -121,11 +186,6 @@ public class ModelBuilder extends ArduinomlBaseListener {
         toBeResolvedLater.trigger = sensors.get(ctx.trigger.getText());
         toBeResolvedLater.value   = SIGNAL.valueOf(ctx.value.getText());
         bindings.put(currentState.getName(), toBeResolvedLater);
-    }
-
-    @Override
-    public void enterInitial(ArduinomlParser.InitialContext ctx) {
-        this.theApp.setInitial(this.currentState);
     }
 
 }
