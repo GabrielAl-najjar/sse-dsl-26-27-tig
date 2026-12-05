@@ -1,16 +1,16 @@
-application redButton
+app redButton initial state off {
+    bricks
+        Sensor button: 9
+        Actuator led: 12
 
-# Declaring bricks
-sensor button: 9
-actuator led: 12
+    states
+    on {
+        led <= HIGH
+        button is HIGH => off
+    }
 
-# Declaring states
-on {
-    led <= HIGH
-    button is HIGH => off
-}
-
--> off {
-    led <= LOW
-    button is HIGH => on
+    off {
+        led <= LOW
+        button is HIGH => on
+    }
 }

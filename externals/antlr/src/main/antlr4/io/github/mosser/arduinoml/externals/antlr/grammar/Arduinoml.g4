@@ -1,32 +1,47 @@
 grammar Arduinoml;
 
-
 /******************
  ** Parser rules **
  ******************/
 
-root            :   declaration bricks states EOF;
+root            : declaration '{' bricks states '}' EOF;
 
-declaration     :   'application' name=IDENTIFIER;
+declaration     : 'app' name=IDENTIFIER 'initial' 'state' initial=IDENTIFIER;
 
-bricks          :   (sensor|actuator)+;
-    sensor      :   'sensor'   location ;
-    actuator    :   'actuator' location ;
-    location    :   id=IDENTIFIER ':' port=PORT_NUMBER;
+bricks          : 'bricks' (sensor | actuator | lcd)+;
+    sensor      : 'Sensor' location;
+    actuator    : 'Actuator' location;
+    lcd : 'LCD' name=IDENTIFIER ':' rs=PORT_NUMBER ',' enable=PORT_NUMBER ',' d4=PORT_NUMBER ',' d5=PORT_NUMBER ',' d6=PORT_NUMBER ',' d7=PORT_NUMBER;
+    location    : id=IDENTIFIER ':' port=PORT_NUMBER;
 
-states          :   state+;
-    state       :   initial? name=IDENTIFIER '{'  action+ transition '}';
-    action      :   receiver=IDENTIFIER '<=' value=SIGNAL;
-    transition  :   trigger=IDENTIFIER 'is' value=SIGNAL '=>' next=IDENTIFIER ;
-    initial     :   '->';
+states          : 'states' state+;
+    state       : name=IDENTIFIER '{' action+ transition '}';
+
+action          : actuatorAction | lcdAction;
+    actuatorAction : receiver=IDENTIFIER '<=' value=SIGNAL;
+    lcdAction      : receiver=IDENTIFIER ':' lcdMessage;
+
+lcdMessage : constantMessage | actuatorMessage;
+constantMessage : value=STRING;
+actuatorMessage : 'actuator' actuatorRef=IDENTIFIER;
+
+transition : condition '=>' next=IDENTIFIER;
+
+condition       : orCondition;
+orCondition     : andCondition ('or' andCondition)*;
+andCondition    : notCondition ('and' notCondition)*;
+notCondition    : 'not' notCondition | '(' condition ')' | signalCondition;
+signalCondition : sensorName=IDENTIFIER 'is' value=SIGNAL;
+
 
 /*****************
  ** Lexer rules **
  *****************/
 
-PORT_NUMBER     :   [1-9] | '11' | '12';
-IDENTIFIER      :   LOWERCASE (LOWERCASE|UPPERCASE)+;
-SIGNAL          :   'HIGH' | 'LOW';
+PORT_NUMBER     : [0-9]+;
+SIGNAL          : 'HIGH' | 'LOW';
+IDENTIFIER      : [a-zA-Z_] [a-zA-Z_0-9]*;
+STRING          : '"' ~["]* '"' | '\'' ~[']* '\'';
 
 /*************
  ** Helpers **

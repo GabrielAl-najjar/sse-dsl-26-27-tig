@@ -1,1 +1,2 @@
-java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\Switch.groovy > result.ino
+java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\basic\BasicScenario4.groovy > BasicScenario4.ino
+@REM java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\Switch2.groovy > switch2.ino
