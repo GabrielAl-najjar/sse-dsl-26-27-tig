@@ -1,14 +1,16 @@
 package main.groovy.groovuinoml.dsl
 
-import io.github.mosser.arduinoml.kernel.behavioral.TimeUnit
 import io.github.mosser.arduinoml.kernel.behavioral.Action
 import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction
 import io.github.mosser.arduinoml.kernel.behavioral.LCDAction
 import io.github.mosser.arduinoml.kernel.behavioral.State
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition
+import io.github.mosser.arduinoml.kernel.behavioral.transition.TimeUnit
 import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.DisplayLCD
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
+import main.groovy.groovuinoml.dsl.GroovuinoMLBinding
 
 abstract class GroovuinoMLBasescript extends Script {
 //	public static Number getDuration(Number number, TimeUnit unit) throws IOException {
@@ -89,14 +91,23 @@ abstract class GroovuinoMLBasescript extends Script {
 	// from state1 to state2 when sensor becomes signal
 	def from(state1) {
 		[to: { state2 -> 
-			[when: { sensor ->
-				[becomes: { signal -> 
-					((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-						state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
-						state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2, 
-						sensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(sensor) : (Sensor)sensor, 
-						signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
-				}]
+			[when: { arg ->
+				if (arg instanceof Condition){
+					getModel().createTransition(
+							state1 instanceof String ? resolveState(state1) : (State) state1,
+							state2 instanceof String ? resolveState(state2) : (State) state2,
+							(Condition) arg)
+				} else{
+					return [becomes: { signal ->
+						getModel().createTransition(
+								state1 instanceof String ? resolveState(state1) : (State) state1,
+								state2 instanceof String ? resolveState(state2) : (State) state2,
+								arg instanceof String ? resolveSensor(arg) : (Sensor) arg,
+								signal instanceof String ? resolveSignal(signal) : (SIGNAL) signal)
+					}]
+
+				}
+
 			},
 			after: { delay ->
 				((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
@@ -106,6 +117,46 @@ abstract class GroovuinoMLBasescript extends Script {
 			}]
 		}]
 	}
+
+	def check(sensor, signal){
+
+		def model = getModel();
+		return model.createSignalCondition(
+				sensor instanceof String ? resolveSensor(sensor): (Sensor) sensor,
+				signal instanceof String ? resolveSignal(signal) : (SIGNAL) signal)
+
+	}
+
+	def not(Condition c){
+		def model = getModel();
+		return model.createNotCondition(c)
+	}
+
+	def and(Condition left, Condition right){
+		def model = getModel();
+		return model.createAndCondition(left, right)
+	}
+
+	def or(Condition left, Condition right){
+		def model=getModel()
+		return model.createOrCondition(left, right)
+	}
+
+	def getModel(){
+		return ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel();
+	}
+
+	def resolveState(String state){
+		return (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state);
+	}
+	def resolveSensor(String sensor){
+		return (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(sensor);
+	}
+	def resolveSignal(String signal){
+		return (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal);
+	}
+
+
 	
 	// export name
 	def export(String name) {

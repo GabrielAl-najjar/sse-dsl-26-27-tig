@@ -5,6 +5,13 @@ import java.util.*;
 import groovy.lang.Binding;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.OrCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.TimeTransition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
@@ -90,10 +97,17 @@ public class GroovuinoMLModel {
 	}
 	
 	public void createTransition(State from, State to, Sensor sensor, SIGNAL value) {
+		SignalCondition signalCondition = new SignalCondition();
+		signalCondition.setSensor(sensor);
+		signalCondition.setValue(value);
+
+		createTransition(from, to, signalCondition);
+	}
+
+	public void createTransition(State from, State to, Condition condition) {
 		SignalTransition transition = new SignalTransition();
 		transition.setNext(to);
-		transition.setSensor(sensor);
-		transition.setValue(value);
+		transition.setCondition(condition);
 		from.setTransition(transition);
 	}
 
@@ -106,6 +120,32 @@ public class GroovuinoMLModel {
 	
 	public void setInitialState(State state) {
 		this.initialState = state;
+	}
+
+	public SignalCondition createSignalCondition(Sensor sensor, SIGNAL value){
+		SignalCondition signalCondition = new SignalCondition();
+		signalCondition.setValue(value);
+		signalCondition.setSensor(sensor);
+
+		return signalCondition;
+	}
+
+	public NotCondition createNotCondition(Condition operand){
+		NotCondition notCondition = new NotCondition();
+		notCondition.setOperand(operand);
+		return notCondition;
+	}
+	public OrCondition createOrCondition(Condition leftOperand, Condition rightOperand){
+		OrCondition orCondition = new OrCondition();
+		orCondition.setLeftOperand(leftOperand);
+		orCondition.setRightOperand(rightOperand);
+		return orCondition;
+	}
+	public AndCondition createAndCondition(Condition leftOperand, Condition rightOperand){
+		AndCondition andCondition = new AndCondition();
+		andCondition.setLeftOperand(leftOperand);
+		andCondition.setRightOperand(rightOperand);
+		return andCondition;
 	}
 	
 	@SuppressWarnings("rawtypes")
