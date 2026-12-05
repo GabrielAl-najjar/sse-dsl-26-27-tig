@@ -25,7 +25,13 @@ lcdMessage : constantMessage | actuatorMessage;
 constantMessage : value=STRING;
 actuatorMessage : 'actuator' actuatorRef=IDENTIFIER;
 
-transition      : trigger=IDENTIFIER 'is' value=SIGNAL '=>' next=IDENTIFIER;
+transition : condition '=>' next=IDENTIFIER;
+
+condition       : orCondition;
+orCondition     : andCondition ('or' andCondition)*;
+andCondition    : notCondition ('and' notCondition)*;
+notCondition    : 'not' notCondition | '(' condition ')' | signalCondition;
+signalCondition : sensorName=IDENTIFIER 'is' value=SIGNAL;
 
 
 /*****************

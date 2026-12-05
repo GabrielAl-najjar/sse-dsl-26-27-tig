@@ -7,18 +7,26 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction;
 import io.github.mosser.arduinoml.kernel.behavioral.ConstMessage;
 import io.github.mosser.arduinoml.kernel.behavioral.LCDAction;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
 import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
 import io.github.mosser.arduinoml.kernel.structural.LCDPins;
-import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
 import io.github.mosser.arduinoml.kernel.behavioral.SinglePinBrickMessage;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
-import io.github.mosser.arduinoml.kernel.behavioral.Transition;
+import io.github.mosser.arduinoml.kernel.behavioral.transition.Transition;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import org.antlr.v4.runtime.Token;
 
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.AndCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.condition.Binary.OrCondition;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ModelBuilder extends ArduinomlBaseListener {
@@ -29,6 +37,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     private App theApp = null;
     private boolean built = false;
+    private String initialStateName;
 
     public App retrieve() {
         if (built) { return theApp; }
@@ -48,8 +57,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     private class Binding { // used to support state resolution for transitions
         String to; // name of the next state, as its instance might not have been compiled yet
-        Sensor trigger;
-        SIGNAL value;
+        Condition condition;
     }
 
     private State currentState = null;
@@ -68,17 +76,21 @@ public class ModelBuilder extends ArduinomlBaseListener {
         // Resolving states in transitions
         bindings.forEach((key, binding) ->  {
             SignalTransition t = new SignalTransition();
-            t.setSensor(binding.trigger);
-            t.setValue(binding.value);
+
+            t.setCondition(binding.condition);
             t.setNext(states.get(binding.to));
             states.get(key).setTransition(t);
         });
+
+        theApp.setInitial(states.get(initialStateName));
         this.built = true;
     }
 
     @Override
     public void enterDeclaration(ArduinomlParser.DeclarationContext ctx) {
+
         theApp.setName(ctx.name.getText());
+        initialStateName = ctx.initial.getText();
     }
 
     @Override
@@ -182,10 +194,62 @@ public class ModelBuilder extends ArduinomlBaseListener {
     public void enterTransition(ArduinomlParser.TransitionContext ctx) {
         // Creating a placeholder as the next state might not have been compiled yet.
         Binding toBeResolvedLater = new Binding();
-        toBeResolvedLater.to      = ctx.next.getText();
-        toBeResolvedLater.trigger = sensors.get(ctx.trigger.getText());
-        toBeResolvedLater.value   = SIGNAL.valueOf(ctx.value.getText());
+        toBeResolvedLater.to = ctx.next.getText();
+        toBeResolvedLater.condition = buildCondition(ctx.condition());
         bindings.put(currentState.getName(), toBeResolvedLater);
+    }
+
+    private Condition buildSignalCondition(ArduinomlParser.SignalConditionContext ctx) {
+        SignalCondition condition = new SignalCondition();
+        condition.setSensor(sensors.get(ctx.sensorName.getText()));
+        condition.setValue(SIGNAL.valueOf(ctx.value.getText()));
+        return condition;
+    }
+
+    private Condition buildCondition(ArduinomlParser.ConditionContext ctx) {
+        return buildOrCondition(ctx.orCondition());
+    }
+
+    private Condition buildOrCondition(ArduinomlParser.OrConditionContext ctx) {
+        List<ArduinomlParser.AndConditionContext> parts = ctx.andCondition();
+        Condition result = buildAndCondition(parts.get(0));
+
+        for (int i = 1; i < parts.size(); i++) {
+            OrCondition combined = new OrCondition();
+            combined.setLeftOperand(result);
+            combined.setRightOperand(buildAndCondition(parts.get(i)));
+            result = combined;
+        }
+
+        return result;
+    }
+
+    private Condition buildAndCondition(ArduinomlParser.AndConditionContext ctx) {
+        List<ArduinomlParser.NotConditionContext> parts = ctx.notCondition();
+        Condition result = buildNotCondition(parts.get(0));
+
+        for (int i = 1; i < parts.size(); i++) {
+            AndCondition combined = new AndCondition();
+            combined.setLeftOperand(result);
+            combined.setRightOperand(buildNotCondition(parts.get(i)));
+            result = combined;
+        }
+
+        return result;
+    }
+
+    private Condition buildNotCondition(ArduinomlParser.NotConditionContext ctx) {
+        if (ctx.notCondition() != null) {
+            NotCondition not = new NotCondition();
+            not.setOperand(buildNotCondition(ctx.notCondition()));
+            return not;
+        }
+
+        if (ctx.condition() != null) {
+            return buildCondition(ctx.condition());
+        }
+
+        return buildSignalCondition(ctx.signalCondition());
     }
 
 }
