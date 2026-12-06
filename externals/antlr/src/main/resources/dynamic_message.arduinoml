@@ -1,0 +1,13 @@
+app LcdMessages initial state demo {
+    bricks
+        Sensor button: 8
+        Actuator led: 7
+        LCD screen
+
+    states
+        demo {
+            led <= HIGH
+            screen line 1: "Btn: " + sensor button + " LED: " + actuator led
+            button is HIGH => demo
+        }
+}

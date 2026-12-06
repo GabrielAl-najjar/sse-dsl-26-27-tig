@@ -1,20 +1,23 @@
 package io.github.mosser.arduinoml.externals.antlr;
 
-import io.github.mosser.arduinoml.externals.antlr.grammar.*;
-
+import io.github.mosser.arduinoml.externals.antlr.grammar.ArduinomlBaseListener;
+import io.github.mosser.arduinoml.externals.antlr.grammar.ArduinomlParser;
 
 import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.behavioral.ActuatorAction;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.ConstMessage;
-import io.github.mosser.arduinoml.kernel.behavioral.LCDAction;
-import io.github.mosser.arduinoml.kernel.behavioral.condition.SignalCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.CompositeMessage;
+import io.github.mosser.arduinoml.kernel.behavioral.Message;
+import io.github.mosser.arduinoml.kernel.behavioral.StringAction;
 import io.github.mosser.arduinoml.kernel.structural.DisplayLCD;
 import io.github.mosser.arduinoml.kernel.structural.LCDPins;
 import io.github.mosser.arduinoml.kernel.behavioral.transition.SignalTransition;
 import io.github.mosser.arduinoml.kernel.behavioral.SinglePinBrickMessage;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
-import io.github.mosser.arduinoml.kernel.behavioral.transition.Transition;
+
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.Brick;
+import io.github.mosser.arduinoml.kernel.structural.SinglePinBrick;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import org.antlr.v4.runtime.Token;
@@ -53,7 +56,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
     private Map<String, State>    states  = new HashMap<>();
     private Map<String, Binding>  bindings  = new HashMap<>();
     private final Map<String, DisplayLCD> displays = new HashMap<>();
-    private LCDAction currentLCDAction = null;
+    private StringAction currentLCDAction = null;
 
     private class Binding { // used to support state resolution for transitions
         String to; // name of the next state, as its instance might not have been compiled yet
@@ -70,19 +73,55 @@ public class ModelBuilder extends ArduinomlBaseListener {
     public void enterRoot(ArduinomlParser.RootContext ctx) {
         built = false;
         theApp = new App();
+        sensors.clear();
+        actuators.clear();
+        states.clear();
+        bindings.clear();
+        displays.clear();
     }
 
     @Override public void exitRoot(ArduinomlParser.RootContext ctx) {
+        State initial = states.get(initialStateName);
+        if (initial == null) {
+            throw new IllegalArgumentException("Expected State named " + initialStateName);
+        }
+
+        Map<Integer, String> pinOwners = new HashMap<>();
+        Map<String, Brick> namedBricks = new HashMap<>();
+        for (Brick brick : theApp.getBricks()) {
+            if (namedBricks.putIfAbsent(brick.getName(), brick) != null) {
+                throw new IllegalArgumentException("Duplicate brick " + brick.getName());
+            }
+            int[] usedPins;
+            if (brick instanceof DisplayLCD) {
+                LCDPins pins = ((DisplayLCD) brick).getLcdPins();
+                usedPins = new int[] {pins.getRs(), pins.getRw(), pins.getEnable(),
+                        pins.getD4(), pins.getD5(), pins.getD6(), pins.getD7()};
+            } else {
+                usedPins = new int[] {((SinglePinBrick) brick).getPin()};
+            }
+            for (int pin : usedPins) {
+                String owner = pinOwners.putIfAbsent(pin, brick.getName());
+                if (owner != null) {
+                    throw new IllegalArgumentException("Pin " + pin + " is already used by " + owner);
+                }
+            }
+        }
+
         // Resolving states in transitions
         bindings.forEach((key, binding) ->  {
             SignalTransition t = new SignalTransition();
 
             t.setCondition(binding.condition);
-            t.setNext(states.get(binding.to));
+            State destination = states.get(binding.to);
+            if (destination == null) {
+                throw new IllegalArgumentException("Expected State named " + binding.to);
+            }
+            t.setNext(destination);
             states.get(key).setTransition(t);
         });
 
-        theApp.setInitial(states.get(initialStateName));
+        theApp.setInitial(initial);
         this.built = true;
     }
 
@@ -116,17 +155,28 @@ public class ModelBuilder extends ArduinomlBaseListener {
         DisplayLCD lcd = new DisplayLCD();
         lcd.setName(ctx.name.getText());
 
-        LCDPins pins = new LCDPins();
-        pins.setRs(Integer.parseInt(ctx.rs.getText()));
-        pins.setEnable(Integer.parseInt(ctx.enable.getText()));
-        pins.setD4(Integer.parseInt(ctx.d4.getText()));
-        pins.setD5(Integer.parseInt(ctx.d5.getText()));
-        pins.setD6(Integer.parseInt(ctx.d6.getText()));
-        pins.setD7(Integer.parseInt(ctx.d7.getText()));
-
-        lcd.setLcdPins(pins);
-        lcd.setColumns(16);
-        lcd.setRows(2);
+        LCDPins pins = lcd.getLcdPins();
+        ArduinomlParser.LcdPinsContext wiring = ctx.lcdPins();
+        if (wiring != null) {
+            pins.setRs(Integer.parseInt(wiring.rs.getText()));
+            if (wiring.rw != null) {
+                pins.setRw(Integer.parseInt(wiring.rw.getText()));
+            }
+            pins.setEnable(Integer.parseInt(wiring.enable.getText()));
+            pins.setD4(Integer.parseInt(wiring.d4.getText()));
+            pins.setD5(Integer.parseInt(wiring.d5.getText()));
+            pins.setD6(Integer.parseInt(wiring.d6.getText()));
+            pins.setD7(Integer.parseInt(wiring.d7.getText()));
+        }
+        if (ctx.columns != null) {
+            int columns = Integer.parseInt(ctx.columns.getText());
+            int rows = Integer.parseInt(ctx.rows.getText());
+            if (columns < 1 || columns > 255 || rows < 1 || rows > 255) {
+                throw new IllegalArgumentException("LCD dimensions must be between 1 and 255");
+            }
+            lcd.setColumns(columns);
+            lcd.setRows(rows);
+        }
 
         theApp.getBricks().add(lcd);
         displays.put(lcd.getName(), lcd);
@@ -134,6 +184,15 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void exitLcdAction(ArduinomlParser.LcdActionContext ctx) {
+        List<Message> parts = ((CompositeMessage) currentLCDAction.getMessage()).getParts();
+        if (parts.size() == 1) {
+            currentLCDAction.setMessage(parts.get(0));
+        }
+        int columns = currentLCDAction.getLcdScreen().getColumns();
+        if (currentLCDAction.getMessage().getMaxLength() > columns) {
+            throw new IllegalArgumentException("Message exceeds " + columns + " LCD columns");
+        }
+        currentState.getActions().add(currentLCDAction);
         currentLCDAction = null;
     }
 
@@ -142,7 +201,9 @@ public class ModelBuilder extends ArduinomlBaseListener {
         State local = new State();
         local.setName(ctx.name.getText());
         this.currentState = local;
-        this.states.put(local.getName(), local);
+        if (states.putIfAbsent(local.getName(), local) != null) {
+            throw new IllegalArgumentException("Duplicate state " + local.getName());
+        }
     }
 
     @Override
@@ -153,9 +214,13 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void enterActuatorAction(ArduinomlParser.ActuatorActionContext ctx) {
-        ActuatorAction action = new ActuatorAction();
-
-        action.setActuator(actuators.get(ctx.receiver.getText()));
+        String name = ctx.receiver.getText();
+        Actuator actuator = actuators.get(name);
+        if (actuator == null) {
+            throw new IllegalArgumentException("Expected Actuator named " + name);
+        }
+        SignalAction action = new SignalAction();
+        action.setSinglePinBrick(actuator);
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
 
         currentState.getActions().add(action);
@@ -163,31 +228,66 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void enterLcdAction(ArduinomlParser.LcdActionContext ctx) {
-        currentLCDAction = new LCDAction();
-        currentLCDAction.setLcdScreen(displays.get(ctx.receiver.getText()));
-        currentLCDAction.setLine(0);
+        String name = ctx.receiver.getText();
+        DisplayLCD lcd = displays.get(name);
+        if (lcd == null) {
+            throw new IllegalArgumentException("Expected DisplayLCD named " + name);
+        }
+        int line = ctx.line == null ? 0 : Integer.parseInt(ctx.line.getText());
+        if (line >= lcd.getRows()) {
+            throw new IllegalArgumentException("Expected a number between 0 and " + (lcd.getRows() - 1));
+        }
 
-        currentState.getActions().add(currentLCDAction);
-        
+        currentLCDAction = new StringAction();
+        currentLCDAction.setLcdScreen(lcd);
+        currentLCDAction.setLine(line);
+        currentLCDAction.setMessage(new CompositeMessage());
     }
 
     @Override
-    public void enterConstantMessage(ArduinomlParser.ConstantMessageContext ctx) {
-        ConstMessage message = new ConstMessage();
+    public void enterMessagePart(ArduinomlParser.MessagePartContext ctx) {
+        CompositeMessage message = (CompositeMessage) currentLCDAction.getMessage();
+        if (ctx.text != null) {
+            String literal = ctx.text.getText();
+            StringBuilder text = new StringBuilder();
+            for (int i = 1; i < literal.length() - 1; i++) {
+                char character = literal.charAt(i);
+                if (character == '\\') {
+                    character = literal.charAt(++i);
+                    if (character != '\\' && character != '"' && character != '\'') {
+                        throw new IllegalArgumentException("Unsupported escape in LCD text");
+                    }
+                }
+                if (Character.isISOControl(character)) {
+                    throw new IllegalArgumentException("Unexpected control character in LCD text");
+                }
+                text.append(character);
+            }
+            ConstMessage part = new ConstMessage();
+            part.setMessage(text.toString());
+            message.addPart(part);
+            return;
+        }
 
-        String value = ctx.value.getText();
-        message.setMessage(value.substring(1, value.length() - 1));
-
-        currentLCDAction.setMessage(message);
+        boolean sensorReference = ctx.sensorRef != null;
+        Token reference = sensorReference ? ctx.sensorRef : ctx.actuatorRef;
+        String name = reference.getText();
+        SinglePinBrick brick = sensorReference ? sensors.get(name) : actuators.get(name);
+        if (brick == null) {
+            throw new IllegalArgumentException("Expected " +
+                    (sensorReference ? "Sensor" : "Actuator") + " named " + name);
+        }
+        SinglePinBrickMessage part = new SinglePinBrickMessage();
+        part.setSinglePinBrick(brick);
+        message.addPart(part);
     }
 
     @Override
-    public void enterActuatorMessage(ArduinomlParser.ActuatorMessageContext ctx) {
-        SinglePinBrickMessage message = new SinglePinBrickMessage();
-
-        message.setSinglePinBrick(actuators.get(ctx.actuatorRef.getText()));
-
-        currentLCDAction.setMessage(message);
+    public void enterSignalCondition(ArduinomlParser.SignalConditionContext ctx) {
+        String name = ctx.sensorName.getText();
+        if (!sensors.containsKey(name)) {
+            throw new IllegalArgumentException("Expected Sensor named " + name);
+        }
     }
 
     @Override
@@ -253,4 +353,3 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
 }
-

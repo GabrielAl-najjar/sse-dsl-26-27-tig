@@ -1,0 +1,9 @@
+app LcdMessages initial state demo {
+    bricks
+        LCD screen
+
+    states
+        demo {
+            screen: "Bonjour !"
+        }
+}
