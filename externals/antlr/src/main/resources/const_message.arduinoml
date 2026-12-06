@@ -1,9 +1,11 @@
 app LcdMessages initial state demo {
     bricks
         LCD screen
+        Sensor button: 2
 
     states
         demo {
             screen: "Bonjour !"
+            button is HIGH => demo
         }
 }
